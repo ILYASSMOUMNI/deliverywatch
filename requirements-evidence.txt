@@ -1,4 +1,8 @@
 -r requirements-ml.txt
-flaml[automl]==2.3.5
+flaml==2.3.5
+# FLAML imports XGBoost even when benchmarking its scikit-learn estimators.
+xgboost-cpu==2.1.4
 shap==0.48.0
+numba==0.61.2
+llvmlite==0.44.0
 matplotlib==3.10.3

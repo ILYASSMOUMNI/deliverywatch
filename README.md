@@ -54,7 +54,7 @@ DVC tracks the dataset ZIP and the chronological split definition. The Git repos
 ```powershell
 Copy-Item splits/olist.json data/splits.json
 dvc add data/olist.zip data/splits.json
-dvc status
+dvc status --json data/olist.zip.dvc data/splits.json.dvc
 ```
 
 ## Jury walkthrough

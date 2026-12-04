@@ -45,6 +45,9 @@ def test_aggregate_one_to_many_and_reject_duplicate_keys():
     assert len(frame) == len(orders)
     row = frame.iloc[0]
     assert (row.item_count, row.basket_value, row.freight_value) == (2, 30, 5)
+    incomplete = items.copy()
+    incomplete.loc[1, "freight_value"] = None
+    assert pd.isna(assemble_orders(orders, incomplete, customers).iloc[0].freight_value)
     for index, table in enumerate((orders, items, customers)):
         duplicated = [orders, items, customers]
         duplicated[index] = pd.concat([table, table.iloc[[0]]])

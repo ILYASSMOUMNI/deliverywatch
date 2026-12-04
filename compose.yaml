@@ -2,10 +2,12 @@ name: deliverywatch
 
 x-runtime: &runtime
   image: deliverywatch-runtime:local
-  build: .
+  pull_policy: never
 x-backend-env: &backend-env
   DATABASE_URL: postgresql+psycopg://deliverywatch:${POSTGRES_PASSWORD:-deliverywatch-local-db}@postgres:5432/deliverywatch
   MLFLOW_TRACKING_URI: http://mlflow:5000
+  MLFLOW_HTTP_REQUEST_TIMEOUT: "5"
+  MLFLOW_HTTP_REQUEST_MAX_RETRIES: "0"
   JWT_SECRET: ${JWT_SECRET:-deliverywatch-development-key-change-for-shared-use}
   ENABLE_DEMO_ACCOUNTS: ${ENABLE_DEMO_ACCOUNTS:-true}
   DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:-staff-demo-2026}
@@ -45,6 +47,7 @@ services:
 
   api:
     <<: *runtime
+    build: .
     environment: *backend-env
     depends_on:
       postgres: {condition: service_healthy}

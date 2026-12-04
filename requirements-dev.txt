@@ -3,3 +3,5 @@
 httpx==0.28.1
 pytest==8.3.5
 dvc==3.60.1
+# DVC 3.60 still uses the 0.12 gitwildmatch API.
+pathspec==0.12.1

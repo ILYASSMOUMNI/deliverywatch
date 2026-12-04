@@ -1,1 +1,2 @@
-# Keep content-addressed Olist and split snapshots in the local DVC cache.
+[core]
+    analytics = false

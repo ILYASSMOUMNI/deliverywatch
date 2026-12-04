@@ -61,11 +61,12 @@ def assemble_orders(orders, items, customers):
         raise ValueError("Items must have one non-null key per order line")
     if customers.customer_id.isna().any() or customers.customer_id.duplicated().any():
         raise ValueError("Customers must have one non-null key per source customer")
-    basket = items.groupby("order_id", as_index=False).agg(
-        item_count=("order_item_id", "size"),
-        basket_value=("price", lambda values: values.sum(skipna=False)),
-        freight_value=("freight_value", lambda values: values.sum(skipna=False)),
-    )
+    item_groups = items.groupby("order_id", sort=False)
+    line_counts = item_groups.size().rename("item_count")
+    charges = item_groups[["price", "freight_value"]]
+    # An incomplete charge would otherwise appear as a smaller observed total.
+    totals = charges.sum().where(charges.count().eq(line_counts, axis="index"))
+    basket = totals.rename(columns={"price": "basket_value"}).join(line_counts).reset_index()
     frame = orders.merge(basket, on="order_id", how="left", validate="one_to_one")
     frame = frame.merge(
         customers[["customer_id", "customer_state"]], on="customer_id",

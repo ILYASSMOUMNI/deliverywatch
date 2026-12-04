@@ -20,6 +20,8 @@ The evidence runner exports the selected model, frozen test and daily metrics, o
 
 The validation period contained 20,596 eligible, mature delivered orders. At 20 reviews per day, DummyClassifier caught 210 late orders, Logistic Regression caught 424, Random Forest caught 481 and the promise-date rule caught 78. Average precision was 0.1279, 0.2301 and 0.2543 for the three models. The 57 additional validation catches selected Random Forest.
 
+The separate 35-second FLAML CPU search selected its Random Forest estimator and recorded 523 late catches and 0.2741 average precision on validation. The locked test used the predefined manual finalist.
+
 The locked test contained 12,115 eligible, mature delivered orders across 60 nonempty approval days. Of those orders, 264 were late. Both rankings used 1,169 review slots. June 2018 and July 2018 had the same budget and no threshold tuning after selection.
 
 | Held-out test metric | Random Forest | Promise-date rule |
