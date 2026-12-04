@@ -91,4 +91,4 @@ The emulator uses `10.0.2.2` to reach the host. For a USB-connected physical dev
 - **Stop** — `docker compose down` stops services and preserves PostgreSQL, MLflow, Prefect and Node-RED storage. Host evidence and monitoring files remain in `artifacts/`.
 - **Checks** — run `python -m pytest -q`, `npm --prefix web ci`, `npm --prefix web run build`, and from `mobile/` run `flutter analyze` and `flutter test`.
 
-See the [model card](docs/model-card.md), [data dictionary](docs/data-dictionary.md), [architecture](docs/architecture.md), [Orange canvas guide](docs/orange-canvas.md) and [Node-RED export](ops/node-red-flows.json).
+See the [model card](docs/model-card.md), [data dictionary](docs/data-dictionary.md), [architecture](docs/architecture.md), [Orange canvas guide](docs/orange-canvas.md), [ML roadmap](docs/ml-roadmap.md) and [Node-RED export](ops/node-red-flows.json).
