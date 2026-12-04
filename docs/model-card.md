@@ -34,4 +34,10 @@ The locked test contained 12,115 eligible, mature delivered orders across 60 non
 
 The eligible test approvals excluded 120 unresolved-status records, 73 canceled or unavailable orders, 26 delivery timestamps before approval and 6 delivered-status records with no delivery timestamp. Across the raw snapshot, 160 orders lacked approval and 10 had a promise before approval. The replay ranks the completed historical approval day. Lead time uses the difference between the approval day's calendar date and the promised calendar date.
 
+### Later-batch promotion check
+
+The local Prefect deployment replayed 6,614 August approvals. It observed 6,495 delivery labels by the replay cutoff and kept 119 outcomes unresolved. The distribution of days until promise moved by 0.49 total variation distance, above the configured 0.20 threshold.
+
+The candidate used 2,979 newly mature training labels. On the same 1,457 later holdout orders, it caught 14 late orders at the daily review budget and reached 0.0863 average precision. The incumbent caught 4 and reached 0.0192. FastAPI reproduced the candidate's registered example score and Prefect promoted it to version 2. The run report is written to `artifacts/monitoring/latest.json`.
+
 Run the CPU evidence command or the Colab notebook from the [README](../README.md), then open `artifacts/evidence/metrics.json` and the SHAP plots. Orange provides a chronological visual comparison independent from the final test evaluation.
