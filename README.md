@@ -59,7 +59,7 @@ dvc status
 
 ## Jury walkthrough
 
-1. Open **Queue replay**, select **Olist held-out history**, choose a day and keep capacity at **20**. Compare both queues and their actual late catches. The final evidence report gives the full period results and daily counts.
+1. Open **Queue replay**, select **Olist held-out history**, choose **11 Jul 2018** and keep capacity at **20**. On this example day the two queues caught four and one late order, respectively. The evidence report gives the full period results and daily counts.
 2. Open a ranked order and note its recorded model version. The staff explanation compares one input at a time with the registered model’s reference example. The notebook includes global and local SHAP explanations.
 3. Save an internal review, then publish a short customer-facing update. Sign in as Maya in Flutter, search for the same order ID or refresh **My orders**, and open the timeline. The staff note stays private. On a delivered order, confirm receipt. Historical replay orders are assigned to a fictional account.
 4. Replay the later August approvals, refresh the staff web app, and choose **Olist later batch**.

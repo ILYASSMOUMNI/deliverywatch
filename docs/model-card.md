@@ -16,4 +16,20 @@ DummyClassifier measures sanity, Logistic Regression is the interpretable candid
 
 The evidence runner exports the selected model, frozen test and daily metrics, outcome exclusions, validation comparisons, split dates, input schema, dependency versions, dataset fingerprint, Git revision and a reference score. The queue comparison reports late catches, precision and correctly flagged lead time. Average precision describes ranking across thresholds. The score is a model estimate on the delivered cohort and has no separate probability calibration step.
 
+### Local Olist run
+
+The validation period contained 20,596 eligible, mature delivered orders. At 20 reviews per day, DummyClassifier caught 210 late orders, Logistic Regression caught 424, Random Forest caught 481 and the promise-date rule caught 78. Average precision was 0.1279, 0.2301 and 0.2543 for the three models. The 57 additional validation catches selected Random Forest.
+
+The locked test contained 12,115 eligible, mature delivered orders across 60 nonempty approval days. Of those orders, 264 were late. Both rankings used 1,169 review slots. June 2018 and July 2018 had the same budget and no threshold tuning after selection.
+
+| Held-out test metric | Random Forest | Promise-date rule |
+| --- | ---: | ---: |
+| Late orders caught | 58 | 37 |
+| Review precision | 4.96% | 3.17% |
+| Mean lead days for correctly flagged late orders | 22.43 | 7.81 |
+| Median lead days for correctly flagged late orders | 21.5 | 8 |
+| Average precision | 0.04775 | 0.04590 |
+
+The eligible test approvals excluded 120 unresolved-status records, 73 canceled or unavailable orders, 26 delivery timestamps before approval and 6 delivered-status records with no delivery timestamp. Across the raw snapshot, 160 orders lacked approval and 10 had a promise before approval. The replay ranks the completed historical approval day. Lead time uses the difference between the approval day's calendar date and the promised calendar date.
+
 Run the CPU evidence command or the Colab notebook from the [README](../README.md), then open `artifacts/evidence/metrics.json` and the SHAP plots. Orange provides a chronological visual comparison independent from the final test evaluation.

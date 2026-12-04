@@ -42,6 +42,9 @@ def flaml_benchmark(train, validation, budget):
 
 
 def shap_plots(model, fit, showcase, output):
+    import matplotlib
+
+    matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import shap
 

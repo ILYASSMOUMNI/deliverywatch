@@ -91,7 +91,11 @@ services:
 
   node-red:
     image: nodered/node-red:4.0.9
-    command: ["sh", "-c", "test -f /data/flows.json || cp /bootstrap/flows.json /data/flows.json; exec npm start -- --userDir /data"]
+    environment:
+      FLOWS: deliverywatch-flows.json
+    entrypoint: ["sh", "-c"]
+    command:
+      - "test -f /data/deliverywatch-flows.json || cp /bootstrap/flows.json /data/deliverywatch-flows.json; exec npm start -- --userDir /data"
     depends_on:
       api: {condition: service_started}
     ports:

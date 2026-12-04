@@ -1,12 +1,8 @@
 """MLflow registration and a common version-loading path for API and Prefect."""
 import os
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
-
-import mlflow
-from mlflow import MlflowClient
-from mlflow.exceptions import MlflowException
 
 from deliverywatch.artifacts import SCHEMA, versions
 from deliverywatch.features import feature_frame
@@ -19,9 +15,16 @@ ALIAS = "champion"
 class Registry:
     def __init__(self, uri=None):
         self.uri = uri or os.getenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:5000")
-        self.client = MlflowClient(tracking_uri=self.uri, registry_uri=self.uri)
+
+    @cached_property
+    def client(self):
+        from mlflow import MlflowClient
+
+        return MlflowClient(tracking_uri=self.uri, registry_uri=self.uri)
 
     def champion(self):
+        from mlflow.exceptions import MlflowException
+
         try:
             return self.client.get_model_version_by_alias(MODEL_NAME, ALIAS).version
         except MlflowException as error:
@@ -33,6 +36,8 @@ class Registry:
 
     @lru_cache(maxsize=4)
     def load(self, version):
+        import mlflow
+
         mlflow.set_tracking_uri(self.uri)
         mlflow.set_registry_uri(self.uri)
         return mlflow.sklearn.load_model(f"models:/{MODEL_NAME}/{version}")
@@ -44,6 +49,8 @@ class Registry:
         self.client.set_registered_model_alias(MODEL_NAME, ALIAS, str(version))
 
     def register(self, model, manifest, metrics, profile, stage):
+        import mlflow
+
         mlflow.set_tracking_uri(self.uri)
         mlflow.set_registry_uri(self.uri)
         mlflow.set_experiment("DeliveryWatch")
