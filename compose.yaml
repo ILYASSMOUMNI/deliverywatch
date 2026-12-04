@@ -1,0 +1,107 @@
+name: deliverywatch
+
+x-runtime: &runtime
+  image: deliverywatch-runtime:local
+  build: .
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+psycopg://deliverywatch:${POSTGRES_PASSWORD:-deliverywatch-local-db}@postgres:5432/deliverywatch
+  MLFLOW_TRACKING_URI: http://mlflow:5000
+  JWT_SECRET: ${JWT_SECRET:-deliverywatch-development-key-change-for-shared-use}
+  ENABLE_DEMO_ACCOUNTS: ${ENABLE_DEMO_ACCOUNTS:-true}
+  DEMO_STAFF_PASSWORD: ${DEMO_STAFF_PASSWORD:-staff-demo-2026}
+  DEMO_CUSTOMER_PASSWORD: ${DEMO_CUSTOMER_PASSWORD:-customer-demo-2026}
+  INTERNAL_API_URL: http://api:8000
+  GIT_REVISION: ${GIT_REVISION:-working-tree}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: deliverywatch
+      POSTGRES_DB: deliverywatch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deliverywatch-local-db}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deliverywatch -d deliverywatch"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mlflow:
+    <<: *runtime
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000",
+              "--backend-store-uri", "sqlite:////state/mlflow.db",
+              "--artifacts-destination", "/state/artifacts", "--serve-artifacts", "--workers", "1"]
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - mlflow-data:/state
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    <<: *runtime
+    environment: *backend-env
+    depends_on:
+      postgres: {condition: service_healthy}
+      mlflow: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/ready', timeout=5)"]
+      interval: 5s
+      timeout: 7s
+      retries: 24
+    volumes:
+      - ./data:/app/data:ro
+      - ./artifacts:/app/artifacts
+
+  web:
+    build: ./web
+    depends_on:
+      api: {condition: service_healthy}
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${PUBLIC_PORT:-8080}:80"
+
+  prefect:
+    <<: *runtime
+    command: ["sh", "/app/scripts/start-prefect.sh"]
+    environment:
+      <<: *backend-env
+      PREFECT_HOME: /state
+      PREFECT_API_URL: http://127.0.0.1:4200/api
+      PREFECT_UI_API_URL: http://127.0.0.1:4200/api
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+      RETRAIN_MIN_NEW_LABELS: ${RETRAIN_MIN_NEW_LABELS:-300}
+      RETRAIN_MIN_HOLDOUT: ${RETRAIN_MIN_HOLDOUT:-150}
+      DRIFT_THRESHOLD: ${DRIFT_THRESHOLD:-0.20}
+      MISSING_RATE_INCREASE: ${MISSING_RATE_INCREASE:-0.10}
+      RETRAIN_MIN_AP_GAIN: ${RETRAIN_MIN_AP_GAIN:-0.005}
+      RETRAIN_MIN_LABEL_COVERAGE: ${RETRAIN_MIN_LABEL_COVERAGE:-0.80}
+    depends_on:
+      api: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:4200:4200"
+    volumes:
+      - prefect-data:/state
+      - ./data:/app/data:ro
+      - ./artifacts:/app/artifacts
+
+  node-red:
+    image: nodered/node-red:4.0.9
+    command: ["sh", "-c", "test -f /data/flows.json || cp /bootstrap/flows.json /data/flows.json; exec npm start -- --userDir /data"]
+    depends_on:
+      api: {condition: service_started}
+    ports:
+      - "127.0.0.1:1880:1880"
+    volumes:
+      - node-red-data:/data
+      - ./ops/node-red-flows.json:/bootstrap/flows.json:ro
+
+volumes:
+  postgres-data:
+  mlflow-data:
+  prefect-data:
+  node-red-data:

@@ -1,0 +1,8 @@
+-r requirements-ml.txt
+fastapi==0.115.12
+uvicorn==0.34.2
+SQLAlchemy==2.0.41
+psycopg[binary]==3.2.9
+PyJWT==2.10.1
+mlflow==2.22.0
+prefect==3.4.5

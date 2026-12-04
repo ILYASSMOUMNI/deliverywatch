@@ -1,0 +1,5 @@
+-r requirements.txt
+-r requirements-evidence.txt
+httpx==0.28.1
+pytest==8.3.5
+dvc==3.60.1

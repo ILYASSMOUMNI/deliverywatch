@@ -1,0 +1,19 @@
+# DeliveryWatch model card
+
+## Intended use
+
+Rank newly approved orders for a fixed daily review budget. DeliveryWatch compares to the rule that orders with the fewest calendar days until their promise are reviewed first. Both methods share the same orders, budget, approval timestamp and deterministic tie-break. Outputs support staff prioritization. No intervention effect can be estimated from these data.
+
+## Training and cohort
+
+The public Olist snapshot provides a one-row-per-order cohort. A label is available only for valid delivered orders with delivery observed by each cutoff. Cancellation and unresolved orders have separate counts. Offline evidence applies to this delivered-order cohort and may differ from the set seen in live operations. See the [data dictionary](data-dictionary.md) for the checkout snapshot assumptions.
+
+January through March 2018 validation uses a first fit with approvals in 2017 and deliveries observed before January 1. Validation matures before June 1. The locked model refits on approvals before June 1 with outcomes already observed. The final test covers June and July 2018 and matures through October 31. August approvals are reserved for operations replay. Split stops are exclusive.
+
+DummyClassifier measures sanity, Logistic Regression is the interpretable candidate and a maximum-depth-8 Random Forest is the challenger. Random Forest must catch at least 20 additional late orders across validation days to displace Logistic Regression. FLAML runs as a separate 35-second benchmark on chronological train and validation. Final search and selection use validation only. SHAP contributions and the staff score comparisons describe model behavior.
+
+## Results and reproducibility
+
+The evidence runner exports the selected model, frozen test and daily metrics, outcome exclusions, validation comparisons, split dates, input schema, dependency versions, dataset fingerprint, Git revision and a reference score. The queue comparison reports late catches, precision and correctly flagged lead time. Average precision describes ranking across thresholds. The score is a model estimate on the delivered cohort and has no separate probability calibration step.
+
+Run the CPU evidence command or the Colab notebook from the [README](../README.md), then open `artifacts/evidence/metrics.json` and the SHAP plots. Orange provides a chronological visual comparison independent from the final test evaluation.

@@ -1,0 +1,13 @@
+.env
+.venv/
+**/__pycache__/
+.pytest_cache/
+data/*
+!data/.gitkeep
+!data/*.dvc
+artifacts/*
+!artifacts/.gitkeep
+mlruns/
+*.db
+web/node_modules/
+web/dist/

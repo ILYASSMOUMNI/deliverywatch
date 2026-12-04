@@ -1,0 +1,234 @@
+[
+  {
+    "id": "dwService",
+    "type": "tab",
+    "label": "DeliveryWatch service health",
+    "disabled": false,
+    "info": "FastAPI availability, request errors and p95 latency. Prefect owns data monitoring."
+  },
+  {
+    "id": "timer",
+    "type": "inject",
+    "z": "dwService",
+    "name": "Check every 15 seconds",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "15",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 2,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 100,
+    "wires": [
+      [
+        "ready"
+      ]
+    ]
+  },
+  {
+    "id": "ready",
+    "type": "http request",
+    "z": "dwService",
+    "name": "API readiness",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://api:8000/api/ready",
+    "persist": false,
+    "senderr": true,
+    "headers": [],
+    "x": 420,
+    "y": 100,
+    "wires": [
+      [
+        "checkReady"
+      ]
+    ]
+  },
+  {
+    "id": "checkReady",
+    "type": "function",
+    "z": "dwService",
+    "name": "Validate readiness",
+    "func": "if (msg.statusCode !== 200 || !msg.payload?.ready) {\n    msg.payload = {level: \"ALERT\", detail: \"API readiness check failed\"};\n    return [null, msg];\n}\nmsg.readiness = msg.payload;\nreturn [msg, null];",
+    "outputs": 2,
+    "x": 650,
+    "y": 100,
+    "wires": [
+      [
+        "telemetry"
+      ],
+      [
+        "save"
+      ]
+    ]
+  },
+  {
+    "id": "telemetry",
+    "type": "http request",
+    "z": "dwService",
+    "name": "Recent API telemetry",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://api:8000/internal/telemetry",
+    "persist": false,
+    "senderr": true,
+    "headers": [],
+    "x": 870,
+    "y": 80,
+    "wires": [
+      [
+        "threshold"
+      ]
+    ]
+  },
+  {
+    "id": "threshold",
+    "type": "function",
+    "z": "dwService",
+    "name": "Apply service thresholds",
+    "func": "const data = msg.payload;\nconst failed = msg.statusCode !== 200 || typeof data?.p95_ms !== \"number\";\nconst errors = failed ? 0 : data.errors;\nconst latency = failed ? 0 : data.p95_ms;\nconst registryUnavailable = msg.readiness?.model_state === \"registry unavailable\";\nconst alert = failed || registryUnavailable || errors > 0 || latency > 1000;\nmsg.payload = {\n    level: alert ? \"ALERT\" : \"Healthy\",\n    detail: failed ? \"Telemetry endpoint unavailable\" : registryUnavailable ?\n        \"MLflow registry or champion unavailable\" : errors > 0 ?\n        \"Server errors in the last five minutes\" : latency > 1000 ?\n        \"p95 latency above 1,000 ms\" : \"Readiness and request metrics within limits\",\n    model: msg.readiness?.model_state, requests: data?.requests || 0, errors, latency\n};\nreturn msg;",
+    "outputs": 1,
+    "x": 1100,
+    "y": 80,
+    "wires": [
+      [
+        "save"
+      ]
+    ]
+  },
+  {
+    "id": "catch",
+    "type": "catch",
+    "z": "dwService",
+    "name": "Catch request failures",
+    "scope": [
+      "ready",
+      "telemetry"
+    ],
+    "uncaught": false,
+    "x": 190,
+    "y": 180,
+    "wires": [
+      [
+        "failure"
+      ]
+    ]
+  },
+  {
+    "id": "failure",
+    "type": "function",
+    "z": "dwService",
+    "name": "Service unavailable",
+    "func": "msg.payload = {level: \"ALERT\", detail: \"API did not respond\"};\nreturn msg;",
+    "outputs": 1,
+    "x": 425,
+    "y": 180,
+    "wires": [
+      [
+        "save"
+      ]
+    ]
+  },
+  {
+    "id": "save",
+    "type": "function",
+    "z": "dwService",
+    "name": "Save and display service state",
+    "func": "const state = {...msg.payload, checkedAt: new Date().toISOString()};\nflow.set(\"serviceState\", state);\nnode.status({fill: state.level === \"ALERT\" ? \"red\" : \"green\", shape: \"dot\", text: state.detail});\nreturn state.level === \"ALERT\" ? {...msg, payload: state} : null;",
+    "outputs": 1,
+    "x": 820,
+    "y": 180,
+    "wires": [
+      [
+        "alert"
+      ]
+    ]
+  },
+  {
+    "id": "alert",
+    "type": "debug",
+    "z": "dwService",
+    "name": "Visible service alert",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload.detail",
+    "targetType": "msg",
+    "statusVal": "payload.detail",
+    "statusType": "msg",
+    "x": 1080,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "dashboard",
+    "type": "http in",
+    "z": "dwService",
+    "name": "Service health page",
+    "url": "/deliverywatch",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 200,
+    "y": 270,
+    "wires": [
+      [
+        "readState"
+      ]
+    ]
+  },
+  {
+    "id": "readState",
+    "type": "function",
+    "z": "dwService",
+    "name": "Read service state",
+    "func": "msg.payload = flow.get(\"serviceState\") || {level: \"Waiting\", detail: \"Waiting for first readiness check\"};\nmsg.headers = {\"Content-Type\": \"text/html; charset=utf-8\", \"Cache-Control\": \"no-store\"};\nreturn msg;",
+    "outputs": 1,
+    "x": 440,
+    "y": 270,
+    "wires": [
+      [
+        "html"
+      ]
+    ]
+  },
+  {
+    "id": "html",
+    "type": "template",
+    "z": "dwService",
+    "name": "Service status",
+    "field": "payload",
+    "fieldType": "msg",
+    "format": "html",
+    "syntax": "mustache",
+    "template": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><meta http-equiv=\"refresh\" content=\"15\"><title>DeliveryWatch service health</title><style>body{font:1rem system-ui;background:#edf4f1;color:#16342e;margin:2rem}main{max-width:40rem;margin:auto;background:white;border:1px solid #ccdcd5;border-radius:12px;padding:1.5rem}.status{padding:.7rem;border-radius:6px;background:#dcefe6}.ALERT{color:#8a2731;background:#fceced}dt{font-weight:700}dd{margin:0 0 .65rem}</style></head><body><main><h1>DeliveryWatch service health</h1><p class=\"status {{payload.level}}\"><strong>{{payload.level}}</strong> · {{payload.detail}}</p><dl><dt>Model service</dt><dd>{{payload.model}}</dd><dt>Recent requests</dt><dd>{{payload.requests}}</dd><dt>Recent server errors</dt><dd>{{payload.errors}}</dd><dt>p95 latency</dt><dd>{{payload.latency}} ms</dd><dt>Checked at</dt><dd>{{payload.checkedAt}}</dd></dl></main></body></html>",
+    "output": "str",
+    "x": 670,
+    "y": 270,
+    "wires": [
+      [
+        "reply"
+      ]
+    ]
+  },
+  {
+    "id": "reply",
+    "type": "http response",
+    "z": "dwService",
+    "name": "Show service health",
+    "statusCode": "",
+    "headers": {},
+    "x": 890,
+    "y": 270,
+    "wires": []
+  }
+]

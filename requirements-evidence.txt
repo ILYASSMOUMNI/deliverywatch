@@ -1,0 +1,4 @@
+-r requirements-ml.txt
+flaml[automl]==2.3.5
+shap==0.48.0
+matplotlib==3.10.3

@@ -1,0 +1,12 @@
+{
+  "train_start": "2017-01-01",
+  "validation_start": "2018-01-01",
+  "validation_end": "2018-04-01",
+  "test_start": "2018-06-01",
+  "test_end": "2018-08-01",
+  "test_as_of": "2018-11-01",
+  "operations_cutoff": "2018-08-20",
+  "operations_end": "2018-09-01",
+  "daily_budget": 20,
+  "challenger_min_catch_gain": 20
+}
