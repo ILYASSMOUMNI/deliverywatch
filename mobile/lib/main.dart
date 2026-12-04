@@ -129,9 +129,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
                     decoration: const InputDecoration(labelText: 'Email'),
-                    validator: (value) => value == null || !value.contains('@')
-                        ? 'Enter your email.'
-                        : null,
+                    validator: (value) {
+                      final login = value?.trim() ?? '';
+                      if (login.toLowerCase() == 'test' ||
+                          login.contains('@')) {
+                        return null;
+                      }
+                      return 'Enter your email or test.';
+                    },
                   ),
                   const SizedBox(height: 12),
                   TextFormField(

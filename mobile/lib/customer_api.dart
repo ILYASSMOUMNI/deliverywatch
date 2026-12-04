@@ -58,7 +58,11 @@ class CustomerApi {
         await _request(
               'login',
               method: 'POST',
-              body: {'email': email.trim(), 'password': password},
+              body: {
+                'email': email.trim(),
+                'password': password,
+                'portal': 'customer',
+              },
             )
             as Map<String, dynamic>;
     if (data['role'] != 'customer') {

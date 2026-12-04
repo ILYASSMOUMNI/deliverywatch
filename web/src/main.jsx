@@ -62,7 +62,8 @@ function Login({ onLogin }) {
     </div></section>
     <section className="login-main">
       <form className="sign-in" onSubmit={signIn}>
-        <h2>Staff sign in</h2><label>Email<input required name="email" type="email" autoComplete="username" /></label>
+        <h2>Staff sign in</h2>
+        <label>Login<input required name="email" autoCapitalize="none" autoComplete="username" /></label>
         <label>Password<input required name="password" type="password" autoComplete="current-password" /></label>
         {error && <p role="alert" className="error">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>

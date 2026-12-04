@@ -21,13 +21,15 @@ docker compose ps
 | Node-RED service health | [http://127.0.0.1:1880/deliverywatch](http://127.0.0.1:1880/deliverywatch) |
 | Node-RED flow editor | [http://127.0.0.1:1880](http://127.0.0.1:1880) |
 
-| Demo account | Email | Password |
+| Demo account | Login | Password |
 | --- | --- | --- |
+| Staff quick login | `test` | `test` |
 | Staff | `staff@deliverywatch.test` | `staff-demo-2026` |
+| Customer Maya (Android quick login) | `test` | `test` |
 | Customer Maya | `maya@deliverywatch.test` | `customer-demo-2026` |
 | Customer Noah | `noah@deliverywatch.test` | `customer-demo-2026` |
 
-Demo accounts are seeded once into PostgreSQL. Record `FIX-1200` belongs to Maya and supports receipt confirmation. `FIX-1201` belongs to Noah. Fixtures are visibly labeled. The promise-date queue works immediately. Model probabilities appear only after the registry has a model. When the app loads a registered model, fixture scores are predictions on fictional inputs.
+The quick logins are available with demo accounts enabled and the default password configured for the corresponding role. Demo accounts are seeded once into PostgreSQL. Record `FIX-1200` belongs to Maya and supports receipt confirmation. `FIX-1201` belongs to Noah. Fixtures are visibly labeled. The promise-date queue works immediately. Model probabilities appear only after the registry has a model. When the app loads a registered model, fixture scores are predictions on fictional inputs.
 
 ## Train and import evidence
 

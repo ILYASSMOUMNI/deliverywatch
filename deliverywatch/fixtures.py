@@ -9,20 +9,28 @@ from deliverywatch.db import Account, Order
 
 DEMO_CUSTOMER = "demo-customer"
 DEMO_STAFF = "demo-staff"
+DEMO_TEST_STAFF = "demo-test-staff"
 DEMO_OTHER = "demo-other"
+DEFAULT_DEMO_STAFF_PASSWORD = "staff-demo-2026"
+DEFAULT_DEMO_CUSTOMER_PASSWORD = "customer-demo-2026"
 FIXTURE_DAY = datetime(2026, 7, 10, 9)
 
 
-def seed_demo(db):
+def seed_demo(db, *, include_test_staff=False):
     accounts = [
-        (DEMO_STAFF, "staff@deliverywatch.test", "staff", "DEMO_STAFF_PASSWORD", "staff-demo-2026"),
-        (DEMO_CUSTOMER, "maya@deliverywatch.test", "customer", "DEMO_CUSTOMER_PASSWORD", "customer-demo-2026"),
-        (DEMO_OTHER, "noah@deliverywatch.test", "customer", "DEMO_CUSTOMER_PASSWORD", "customer-demo-2026"),
+        (DEMO_STAFF, "staff@deliverywatch.test", "staff",
+         os.getenv("DEMO_STAFF_PASSWORD", DEFAULT_DEMO_STAFF_PASSWORD)),
+        (DEMO_CUSTOMER, "maya@deliverywatch.test", "customer",
+         os.getenv("DEMO_CUSTOMER_PASSWORD", DEFAULT_DEMO_CUSTOMER_PASSWORD)),
+        (DEMO_OTHER, "noah@deliverywatch.test", "customer",
+         os.getenv("DEMO_CUSTOMER_PASSWORD", DEFAULT_DEMO_CUSTOMER_PASSWORD)),
     ]
-    for account_id, email, role, setting, password in accounts:
+    if include_test_staff:
+        accounts.append((DEMO_TEST_STAFF, "test@deliverywatch.test", "staff", "test"))
+    for account_id, email, role, password in accounts:
         if db.get(Account, account_id) is None:
             db.add(Account(id=account_id, email=email, role=role,
-                           password_hash=hash_password(os.getenv(setting, password))))
+                           password_hash=hash_password(password)))
     db.flush()
     if db.scalar(select(Order.id).where(Order.source == "fixture").limit(1)):
         return

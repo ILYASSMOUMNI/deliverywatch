@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime, time, timedelta
 from threading import Lock
 from time import perf_counter
-from typing import Annotated
+from typing import Annotated, Literal
 
 import jwt
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
@@ -15,10 +15,13 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import exists, or_, select, text
 
-from deliverywatch.auth import check_password, token_for, token_subject
+from deliverywatch.auth import check_password, hash_password, token_for, token_subject
 from deliverywatch.db import Account, Activity, Base, Order, Score, session_factory, utc_now
 from deliverywatch.evaluation import rank_day
-from deliverywatch.fixtures import seed_demo
+from deliverywatch.fixtures import (
+    DEFAULT_DEMO_CUSTOMER_PASSWORD, DEFAULT_DEMO_STAFF_PASSWORD, DEMO_CUSTOMER,
+    DEMO_TEST_STAFF, seed_demo,
+)
 from deliverywatch.registry import Registry
 from deliverywatch.scoring import Inputs, explain_score, predict_version
 
@@ -29,6 +32,7 @@ bearer = HTTPBearer(auto_error=False)
 class Login(BaseModel):
     email: str = Field(min_length=3, max_length=200)
     password: str = Field(min_length=1, max_length=200)
+    portal: Literal["staff", "customer"] = "staff"
 
 
 class Note(BaseModel):
@@ -141,6 +145,13 @@ def create_app(sessions=None, registry=None, secret=None, seed=None):
     registry = registry or Registry()
     secret = secret or os.getenv("JWT_SECRET", "deliverywatch-local-development-change-me")
     seed = os.getenv("ENABLE_DEMO_ACCOUNTS", "true").lower() == "true" if seed is None else seed
+    allow_test_login = seed and os.getenv(
+        "DEMO_STAFF_PASSWORD", DEFAULT_DEMO_STAFF_PASSWORD
+    ) == DEFAULT_DEMO_STAFF_PASSWORD
+    allow_customer_test_login = seed and os.getenv(
+        "DEMO_CUSTOMER_PASSWORD", DEFAULT_DEMO_CUSTOMER_PASSWORD
+    ) == DEFAULT_DEMO_CUSTOMER_PASSWORD
+    customer_test_password_hash = hash_password("test") if allow_customer_test_login else None
     probes = deque(maxlen=500)
     probe_lock = Lock()
 
@@ -149,7 +160,7 @@ def create_app(sessions=None, registry=None, secret=None, seed=None):
         Base.metadata.create_all(sessions.kw["bind"])
         if seed:
             with sessions.begin() as db:
-                seed_demo(db)
+                seed_demo(db, include_test_staff=allow_test_login)
         yield
 
     api = FastAPI(title="DeliveryWatch", lifespan=lifespan)
@@ -239,9 +250,20 @@ def create_app(sessions=None, registry=None, secret=None, seed=None):
 
     @api.post("/api/login")
     def login(body: Login, db=Depends(db_session)):
-        user = db.scalar(select(Account).where(Account.email == body.email.strip().lower()))
-        if user is None or not check_password(body.password, user.password_hash):
-            raise HTTPException(401, "Email or password is incorrect")
+        identifier = body.email.strip().lower()
+        if identifier == "test" and body.portal == "customer":
+            user = db.get(Account, DEMO_CUSTOMER) if allow_customer_test_login else None
+            password_hash = customer_test_password_hash
+        else:
+            if identifier == "test" and allow_test_login:
+                user = db.get(Account, DEMO_TEST_STAFF)
+            else:
+                user = db.scalar(select(Account).where(Account.email == identifier))
+            if user is not None and user.id == DEMO_TEST_STAFF and not allow_test_login:
+                user = None
+            password_hash = user.password_hash if user is not None else None
+        if user is None or password_hash is None or not check_password(body.password, password_hash):
+            raise HTTPException(401, "Login or password is incorrect")
         return {"token": token_for(user.id, secret), "role": user.role, "email": user.email}
 
     @api.get("/api/staff/days")

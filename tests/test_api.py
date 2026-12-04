@@ -19,6 +19,53 @@ def auth(client, name, password):
     return {"Authorization": "Bearer " + response.json()["token"]}
 
 
+def test_staff_quick_login_is_limited_to_the_default_demo(monkeypatch):
+    monkeypatch.delenv("DEMO_STAFF_PASSWORD", raising=False)
+    sessions = session_factory("sqlite://")
+    credentials = {"email": "test", "password": "test"}
+    with TestClient(create_app(sessions, MissingRegistry(), seed=True)) as client:
+        response = client.post("/api/login", json=credentials)
+        assert response.status_code == 200
+        assert response.json()["role"] == "staff"
+        headers = {"Authorization": "Bearer " + response.json()["token"]}
+        assert client.get("/api/staff/days", headers=headers).status_code == 200
+        assert client.post("/api/login", json=credentials | {"password": "wrong"}).status_code == 401
+
+    with TestClient(create_app(sessions, MissingRegistry(), seed=False)) as client:
+        assert client.post("/api/login", json=credentials).status_code == 401
+
+    monkeypatch.setenv("DEMO_STAFF_PASSWORD", "custom-staff-password")
+    with TestClient(create_app(sessions, MissingRegistry(), seed=True)) as client:
+        assert client.post("/api/login", json=credentials).status_code == 401
+        assert client.post(
+            "/api/login", json=credentials | {"email": "test@deliverywatch.test"}
+        ).status_code == 401
+
+
+def test_android_quick_login_uses_mayas_customer_account(monkeypatch):
+    monkeypatch.delenv("DEMO_CUSTOMER_PASSWORD", raising=False)
+    sessions = session_factory("sqlite://")
+    credentials = {"email": "test", "password": "test", "portal": "customer"}
+    with TestClient(create_app(sessions, MissingRegistry(), seed=True)) as client:
+        response = client.post("/api/login", json=credentials)
+        assert response.status_code == 200
+        session = response.json()
+        assert session["role"] == "customer"
+        assert session["email"] == "maya@deliverywatch.test"
+        headers = {"Authorization": "Bearer " + session["token"]}
+        assert client.get("/api/customer/orders/FIX-1200", headers=headers).status_code == 200
+        assert client.get("/api/customer/orders/FIX-1201", headers=headers).status_code == 404
+        assert client.get("/api/staff/days", headers=headers).status_code == 403
+        assert client.post("/api/login", json=credentials | {"password": "wrong"}).status_code == 401
+
+    with TestClient(create_app(sessions, MissingRegistry(), seed=False)) as client:
+        assert client.post("/api/login", json=credentials).status_code == 401
+
+    monkeypatch.setenv("DEMO_CUSTOMER_PASSWORD", "custom-customer-password")
+    with TestClient(create_app(sessions, MissingRegistry(), seed=True)) as client:
+        assert client.post("/api/login", json=credentials).status_code == 401
+
+
 def test_customer_isolation_staff_actions_and_receipt():
     app = create_app(session_factory("sqlite://"), MissingRegistry(), seed=True)
     with TestClient(app) as client:
